@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Campus Navigator - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #3f37c9;
+            --danger: #f72585;
+            --success: #4cc9f0;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .password-strength {
+            height: 4px;
+            background: #e9ecef;
+            margin-top: 8px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .strength-0 { width: 20%; background: #ef233c; }
+        .strength-1 { width: 40%; background: #f77f00; }
+        .strength-2 { width: 60%; background: #fcbf49; }
+        .strength-3 { width: 80%; background: #90be6d; }
+        .strength-4 { width: 100%; background: #43aa8b; }
+        
+        .input-error {
+            border-color: var(--danger) !important;
+        }
+        
+        .error-message {
+            color: var(--danger);
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        
+        .card {
+            box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #6b7280;
+            margin: 1rem 0;
+        }
+        
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .divider::before {
+            margin-right: 1rem;
+        }
+        
+        .divider::after {
+            margin-left: 1rem;
+        }
+        
+        .toggle-form {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .toggle-form:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="card w-full max-w-md">
+        <!-- App Logo/Header -->
+        <div class="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-center">
+            <h1 class="text-2xl font-bold text-white">Campus Navigator</h1>
+            <p class="text-blue-100 mt-1">Find your way around campus</p>
+        </div>
+        
+        <div class="p-6 sm:p-8">
+            <!-- Status Message -->
+            <div id="message" class="hidden mb-4 p-3 rounded text-sm"></div>
+            
+            <!-- Loader -->
+            <div id="loader" class="flex justify-center my-4 hidden">
+                <div class="loader"></div>
+            </div>
+            
+            <!-- Login Form (Default Visible) -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="loginEmail" class="block text-gray-700 text-sm font-medium mb-1">Email</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-envelope text-sm"></i>
+                        </div>
+                        <input type="email" id="loginEmail" placeholder="student@campus.edu"
+                            class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            required />
+                        <div id="loginEmailError" class="error-message">Please enter a valid email</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="loginPassword" class="block text-gray-700 text-sm font-medium mb-1">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-lock text-sm"></i>
+                        </div>
+                        <input type="password" id="loginPassword" placeholder="••••••••"
+                            class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            required />
+                        <button type="button" id="toggleLoginPassword" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            <i class="far fa-eye"></i>
+                        </button>
+                        <div id="loginPasswordError" class="error-message">Password is required</div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <input type="checkbox" id="rememberMe" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="rememberMe" class="ml-2 block text-sm text-gray-700">Remember me</label>
+                    </div>
+                    <a href="#" class="text-sm text-blue-600 hover:underline">Forgot password?</a>
+                </div>
+                
+                <button type="submit"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition flex items-center justify-center">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Sign In
+                </button>
+                
+                <div class="divider">OR</div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="googleLogin" class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition">
+                        <i class="fab fa-google text-red-500 mr-2"></i> Google
+                    </button>
+                    <button type="button" id="facebookLogin" class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition">
+                        <i class="fab fa-facebook-f text-blue-600 mr-2"></i> Facebook
+                    </button>
+                </div>
+                
+                <div class="text-center text-sm text-gray-600 mt-4">
+                    Don't have an account? <span id="showRegister" class="toggle-form">Sign up</span>
+                </div>
+            </form>
+            
+            <!-- Register Form (Hidden by Default) -->
+            <form id="registerForm" class="space-y-4 hidden">
+                <div>
+                    <label for="registerName" class="block text-gray-700 text-sm font-medium mb-1">Full Name</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-user text-sm"></i>
+                        </div>
+                        <input type="text" id="registerName" placeholder="John Doe"
+                            class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            required />
+                        <div id="registerNameError" class="error-message">Name is required</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="registerEmail" class="block text-gray-700 text-sm font-medium mb-1">Email</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-envelope text-sm"></i>
+                        </div>
+                        <input type="email" id="registerEmail" placeholder="student@campus.edu"
+                            class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            required />
+                        <div id="registerEmailError" class="error-message">Please enter a valid email</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="registerPassword" class="block text-gray-700 text-sm font-medium mb-1">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-lock text-sm"></i>
+                        </div>
+                        <input type="password" id="registerPassword" placeholder="••••••••"
+                            class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            required />
+                        <button type="button" id="toggleRegisterPassword" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            <i class="far fa-eye"></i>
+                        </button>
+                        <div id="registerPasswordError" class="error-message">Password must be at least 6 characters</div>
+                    </div>
+                    <div class="password-strength mt-2">
+                        <div id="passwordStrength" class="h-full transition-all duration-300 strength-0"></div>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1">
+                        <span id="passwordTips">Use 8+ characters with mix of letters, numbers & symbols</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <input type="checkbox" id="termsAgreement" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                    <label for="termsAgreement" class="ml-2 block text-sm text-gray-700">
+                        I agree to the <a href="#" class="text-blue-600 hover:underline">Terms</a> and <a href="#" class="text-blue-600 hover:underline">Privacy Policy</a>
+                    </label>
+                </div>
+                <div id="termsError" class="error-message hidden">You must agree to the terms</div>
+                
+                <button type="submit"
+                    class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition flex items-center justify-center">
+                    <i class="fas fa-user-plus mr-2"></i> Create Account
+                </button>
+                
+                <div class="text-center text-sm text-gray-600 mt-2">
+                    Already have an account? <span id="showLogin" class="toggle-form">Sign in</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-app.js";
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            GoogleAuthProvider,
+            FacebookAuthProvider,
+            signInWithPopup,
+            setPersistence,
+            browserSessionPersistence,
+            browserLocalPersistence
+        } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-auth.js";
+        import {
+            getDatabase,
+            ref,
+            set,
+            get,
+            child
+        } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCs7nEj22ubwVBHU2v1TsGhLJPZGc6iHfc",
+            authDomain: "map-project-2023c.firebaseapp.com",
+            projectId: "map-project-2023c",
+            storageBucket: "map-project-2023c.appspot.com",
+            messagingSenderId: "682941014219",
+            appId: "1:682941014219:web:70bc5fa8369ba5e78f7b4e",
+            databaseURL: "https://map-project-2023c-default-rtdb.firebaseio.com"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const googleProvider = new GoogleAuthProvider();
+        const facebookProvider = new FacebookAuthProvider();
+
+        // DOM Elements
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const showLogin = document.getElementById('showLogin');
+        const showRegister = document.getElementById('showRegister');
+        const loader = document.getElementById('loader');
+        const message = document.getElementById('message');
+        const toggleLoginPassword = document.getElementById('toggleLoginPassword');
+        const toggleRegisterPassword = document.getElementById('toggleRegisterPassword');
+        const registerPassword = document.getElementById('registerPassword');
+        const passwordStrength = document.getElementById('passwordStrength');
+        const passwordTips = document.getElementById('passwordTips');
+        const termsAgreement = document.getElementById('termsAgreement');
+        const termsError = document.getElementById('termsError');
+        const googleLogin = document.getElementById('googleLogin');
+        const facebookLogin = document.getElementById('facebookLogin');
+        const rememberMe = document.getElementById('rememberMe');
+
+        // UI Helpers
+        function showLoader(show) {
+            loader.classList.toggle('hidden', !show);
+        }
+
+        function showMessage(text, isError = true) {
+            message.textContent = text;
+            message.className = isError ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700';
+            message.classList.remove('hidden');
+            setTimeout(() => message.classList.add('hidden'), 5000);
+        }
+
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function checkPasswordStrength(password) {
+            let strength = 0;
+            
+            // Length check
+            if (password.length >= 8) strength++;
+            if (password.length >= 12) strength++;
+            
+            // Character mix checks
+            if (/[A-Z]/.test(password)) strength++;
+            if (/\d/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+            
+            // Cap at 4 for our meter
+            return Math.min(strength, 4);
+        }
+
+        // Password visibility toggle
+        function togglePasswordVisibility(inputEl, toggleBtn) {
+            const isPassword = inputEl.type === 'password';
+            inputEl.type = isPassword ? 'text' : 'password';
+            toggleBtn.innerHTML = isPassword ? '<i class="far fa-eye-slash"></i>' : '<i class="far fa-eye"></i>';
+        }
+
+        // Event Listeners
+        toggleLoginPassword.addEventListener('click', () => {
+            togglePasswordVisibility(document.getElementById('loginPassword'), toggleLoginPassword);
+        });
+
+        toggleRegisterPassword.addEventListener('click', () => {
+            togglePasswordVisibility(registerPassword, toggleRegisterPassword);
+        });
+
+        registerPassword.addEventListener('input', (e) => {
+            const strength = checkPasswordStrength(e.target.value);
+            passwordStrength.className = `h-full transition-all duration-300 strength-${strength}`;
+            
+            if (strength < 2) {
+                passwordTips.textContent = "Weak password - try adding more characters or numbers";
+                passwordTips.className = "text-xs text-red-500 mt-1";
+            } else if (strength < 4) {
+                passwordTips.textContent = "Good password - could be stronger with symbols";
+                passwordTips.className = "text-xs text-yellow-500 mt-1";
+            } else {
+                passwordTips.textContent = "Strong password!";
+                passwordTips.className = "text-xs text-green-500 mt-1";
+            }
+        });
+
+        // Form Toggle
+        showLogin.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+            message.classList.add('hidden');
+        });
+
+        showRegister.addEventListener('click', (e) => {
+            e.preventDefault();
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+            message.classList.add('hidden');
+        });
+
+        // Registration
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Validate form
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = registerPassword.value;
+            
+            let isValid = true;
+            
+            // Name validation
+            if (name.length < 2) {
+                document.getElementById('registerName').classList.add('input-error');
+                document.getElementById('registerNameError').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('registerName').classList.remove('input-error');
+                document.getElementById('registerNameError').style.display = 'none';
+            }
+            
+            // Email validation
+            if (!validateEmail(email)) {
+                document.getElementById('registerEmail').classList.add('input-error');
+                document.getElementById('registerEmailError').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('registerEmail').classList.remove('input-error');
+                document.getElementById('registerEmailError').style.display = 'none';
+            }
+            
+            // Password validation
+            if (password.length < 6) {
+                registerPassword.classList.add('input-error');
+                document.getElementById('registerPasswordError').style.display = 'block';
+                isValid = false;
+            } else {
+                registerPassword.classList.remove('input-error');
+                document.getElementById('registerPasswordError').style.display = 'none';
+            }
+            
+            // Terms validation
+            if (!termsAgreement.checked) {
+                termsError.classList.remove('hidden');
+                isValid = false;
+            } else {
+                termsError.classList.add('hidden');
+            }
+            
+            if (!isValid) return;
+            
+            showLoader(true);
+            
+            try {
+                // Create user in Firebase Auth
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                // Store additional user data in Realtime Database
+                await set(ref(db, 'users/' + user.uid), { 
+                    name, 
+                    email,
+                    createdAt: new Date().toISOString(),
+                    lastLogin: new Date().toISOString()
+                });
+                
+                showMessage('Account created successfully!', false);
+                registerForm.reset();
+                passwordStrength.className = 'h-full transition-all duration-300 strength-0';
+                showLogin.click();
+            } catch (err) {
+                let errorMessage = 'Registration failed. Please try again.';
+                
+                switch (err.code) {
+                    case 'auth/email-already-in-use':
+                        errorMessage = 'This email is already registered.';
+                        break;
+                    case 'auth/invalid-email':
+                        errorMessage = 'Please enter a valid email address.';
+                        break;
+                    case 'auth/weak-password':
+                        errorMessage = 'Password should be at least 6 characters.';
+                        break;
+                }
+                
+                showMessage(errorMessage);
+            } finally {
+                showLoader(false);
+            }
+        });
+
+        // Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Validate form
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            let isValid = true;
+            
+            // Email validation
+            if (!validateEmail(email)) {
+                document.getElementById('loginEmail').classList.add('input-error');
+                document.getElementById('loginEmailError').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('loginEmail').classList.remove('input-error');
+                document.getElementById('loginEmailError').style.display = 'none';
+            }
+            
+            // Password validation
+            if (password.length === 0) {
+                document.getElementById('loginPassword').classList.add('input-error');
+                document.getElementById('loginPasswordError').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('loginPassword').classList.remove('input-error');
+                document.getElementById('loginPasswordError').style.display = 'none';
+            }
+            
+            if (!isValid) return;
+            
+            showLoader(true);
+            
+            try {
+                // Set persistence based on "Remember me" selection
+                await setPersistence(auth, rememberMe.checked ? browserLocalPersistence : browserSessionPersistence);
+                
+                // Sign in user
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                // Get user data from database
+                const snapshot = await get(child(ref(db), `users/${user.uid}`));
+                const userData = snapshot.val();
+                
+                if (userData) {
+                    // Store user data in session storage
+                    sessionStorage.setItem('name', userData.name || 'User');
+                    sessionStorage.setItem('email', userData.email || email);
+                    sessionStorage.setItem('uid', user.uid);
+                    
+                    // Update last login time
+                    await set(ref(db, `users/${user.uid}/lastLogin`), new Date().toISOString());
+                    
+                    // Redirect to dashboard
+                    window.location.href = 'user/';
+                } else {
+                    showMessage('User data not found. Please contact support.');
+                }
+            } catch (err) {
+                let errorMessage = 'Login failed. Please try again.';
+                
+                switch (err.code) {
+                    case 'auth/user-not-found':
+                        errorMessage = 'No account found with this email.';
+                        break;
+                    case 'auth/wrong-password':
+                        errorMessage = 'Incorrect password. Please try again.';
+                        break;
+                    case 'auth/too-many-requests':
+                        errorMessage = 'Account temporarily locked due to too many attempts. Try again later or reset your password.';
+                        break;
+                }
+                
+                showMessage(errorMessage);
+            } finally {
+                showLoader(false);
+            }
+        });
+
+        // Social Logins
+        googleLogin.addEventListener('click', async () => {
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                const user = result.user;
+                
+                // Check if user exists in database
+                const snapshot = await get(child(ref(db), `users/${user.uid}`));
+                
+                if (!snapshot.exists()) {
+                    // Create new user record
+                    await set(ref(db, `users/${user.uid}`), {
+                        name: user.displayName,
+                        email: user.email,
+                        provider: 'google',
+                        createdAt: new Date().toISOString(),
+                        lastLogin: new Date().toISOString()
+                    });
+                } else {
+                    // Update last login time
+                    await set(ref(db, `users/${user.uid}/lastLogin`), new Date().toISOString());
+                }
+                
+                // Store user data and redirect
+                sessionStorage.setItem('name', user.displayName);
+                sessionStorage.setItem('email', user.email);
+                sessionStorage.setItem('uid', user.uid);
+                window.location.href = 'user/';
+            } catch (err) {
+                showMessage(err.message);
+            }
+        });
+
+        facebookLogin.addEventListener('click', async () => {
+            try {
+                const result = await signInWithPopup(auth, facebookProvider);
+                const user = result.user;
+                
+                // Check if user exists in database
+                const snapshot = await get(child(ref(db), `users/${user.uid}`));
+                
+                if (!snapshot.exists()) {
+                    // Create new user record
+                    await set(ref(db, `users/${user.uid}`), {
+                        name: user.displayName,
+                        email: user.email,
+                        provider: 'facebook',
+                        createdAt: new Date().toISOString(),
+                        lastLogin: new Date().toISOString()
+                    });
+                } else {
+                    // Update last login time
+                    await set(ref(db, `users/${user.uid}/lastLogin`), new Date().toISOString());
+                }
+                
+                // Store user data and redirect
+                sessionStorage.setItem('name', user.displayName);
+                sessionStorage.setItem('email', user.email);
+                sessionStorage.setItem('uid', user.uid);
+                window.location.href = 'user/';
+            } catch (err) {
+                showMessage(err.message);
+            }
+        });
+
+        // Initialize
+        showLogin.click();
+    </script>
+</body>
+</html>

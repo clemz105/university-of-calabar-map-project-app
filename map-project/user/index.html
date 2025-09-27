@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User Dashboard with Map Search</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <style>
+    #map { height: 300px; width: 100%; border-radius: 0.5rem; }
+    .search-dropdown {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .search-dropdown::-webkit-scrollbar {
+      width: 8px;
+    }
+    .search-dropdown::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    .search-dropdown::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 4px;
+    }
+    .search-dropdown::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+  </style>
+</head>
+<body class="flex min-h-screen bg-gray-100">
+  <!-- Sidebar -->
+  <div id="sidebar" class="bg-black w-64 space-y-6 py-7 px-4 absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition duration-200 ease-in-out shadow-md z-50">
+    <button id="closeSidebar" class="block md:hidden mb-4 ml-auto p-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+    
+    <div class="text-center text-xl font-bold text-white">Dashboard</div>
+    <div class="flex flex-col gap-2 mt-4 text-sm font-medium text-white">
+      <button id="tabUserInfo" class="py-2 rounded bg-blue-600">User Info</button>
+      <button id="tabMap" class="py-2 rounded bg-gray-800 hover:bg-blue-600">Map</button>
+      <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded text-sm">Logout</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col">
+    <!-- Header with Search Bar -->
+    <header class="bg-gray-600 shadow p-4 flex flex-wrap items-center text-white justify-between gap-4 sm:gap-2">
+      <div class="flex items-center gap-4">
+        <button id="toggleSidebar" class="md:hidden">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        
+        <!-- Search Bar -->
+        <div class="relative w-full md:w-64 lg:w-96">
+          <div class="relative flex items-center">
+            <input 
+              type="text" 
+              id="searchInput" 
+              placeholder="Search location..." 
+              class="w-full px-4 py-2 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+            <button id="searchButton" class="absolute right-2 text-gray-500 hover:text-gray-700">
+              <i data-feather="search"></i>
+            </button>
+          </div>
+          <div id="searchDropdown" class="absolute z-10 w-full mt-1 bg-white rounded-lg shadow-lg hidden search-dropdown">
+            <!-- Search results will appear here -->
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex items-center space-x-2 text-white text-right">
+        <img id="userProfileImageHeader" src="" class="w-8 h-8 rounded-full hidden" alt="User Image">
+        <i data-feather="user" id="defaultUserIcon"></i>
+        <span id="userNameHeader" class="text-sm sm:text-base font-semibold">Name</span>
+      </div>
+    </header>
+
+    <main class="p-6 text-gray-800 flex-grow">
+      <div id="tabContentUserInfo" class="bg-white rounded-xl shadow-md p-6 space-y-6 max-w-md mx-auto mt-6">
+        <!-- Centered image -->
+        <div class="flex justify-center">
+          <img id="userProfileImage" src="" alt="User Image" class="w-42 h-42 rounded-full object-cover border-2 border-gray-300" />
+        </div>
+
+        <!-- Left-aligned user info -->
+        <div class="space-y-3 text-left">
+          <p class="flex items-center gap-2 text-gray-800 dark:text-gray-200 text-lg">
+            <i data-feather="user" class="text-blue-600"></i>
+            <span id="userNameSidebar">Name</span>
+          </p>
+          <p class="flex items-center gap-2 text-gray-800 dark:text-gray-200 text-lg">
+            <i data-feather="mail" class="text-green-600"></i>
+            <span id="userEmail">Email</span>
+          </p>
+          <p class="flex items-center gap-2 text-gray-800 dark:text-gray-200 text-lg">
+            <i data-feather="key" class="text-purple-600"></i>
+            <span id="userUid">UID</span>
+          </p>
+        </div>
+
+        <button id="editProfileBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full">
+          Edit Profile
+        </button>
+      </div>
+
+      <div id="tabContentMap" class="hidden max-w-4xl mx-auto mt-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-blue-600">Your Location on Map</h2>
+          <button id="useCurrentLocationBtn" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+            <i data-feather="navigation" class="w-4 h-4"></i>
+            Use Current Location
+          </button>
+        </div>
+        <div id="map"><p class="text-center text-gray-500">Fetching location...</p></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="profileModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
+      <h3 class="text-lg font-semibold mb-4">Update Profile</h3>
+      <form id="updateProfileForm" class="space-y-4">
+        <div>
+          <label class="block text-sm">Name</label>
+          <input type="text" id="profileName" class="w-full p-2 border rounded" required />
+        </div>
+        <div>
+          <label class="block text-sm">Profile Image</label>
+          <input type="file" id="profileImage" accept="image/*" class="w-full p-2 border rounded" />
+        </div>
+        <img id="previewImage" class="w-20 h-20 rounded-full hidden" />
+        <div class="flex justify-end gap-2">
+          <button type="button" id="closeModal" class="px-4 py-2 bg-gray-300 rounded">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-app.js";
+    import { getAuth } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-auth.js";
+    import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCs7nEj22ubwVBHU2v1TsGhLJPZGc6iHfc",
+      authDomain: "map-project-2023c.firebaseapp.com",
+      projectId: "map-project-2023c",
+      storageBucket: "map-project-2023c.appspot.com",
+      messagingSenderId: "682941014219",
+      appId: "1:682941014219:web:70bc5fa8369ba5e78f7b4e",
+      databaseURL: "https://map-project-2023c-default-rtdb.firebaseio.com"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const uid = sessionStorage.getItem("uid");
+    const name = sessionStorage.getItem("name") || "N/A";
+    const email = sessionStorage.getItem("email") || "N/A";
+
+    document.getElementById("userNameSidebar").textContent = name;
+    document.getElementById("userNameHeader").textContent = name;
+    document.getElementById("userEmail").textContent = email;
+    document.getElementById("userUid").textContent = uid;
+
+    // Load and display profile image
+    get(ref(db, "users/" + uid)).then(snapshot => {
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        if (data.image) {
+          const profileImg = document.getElementById("userProfileImage");
+          const headerImg = document.getElementById("userProfileImageHeader");
+          profileImg.src = data.image;
+          headerImg.src = data.image;
+          profileImg.classList.remove("hidden");
+          headerImg.classList.remove("hidden");
+          document.getElementById("defaultUserIcon").classList.add("hidden");
+        }
+      }
+    });
+
+    feather.replace();
+
+    // Sidebar and tab functionality
+    toggleSidebar.onclick = () => sidebar.classList.toggle("-translate-x-full");
+    closeSidebar.onclick = () => sidebar.classList.add("-translate-x-full");
+    tabUserInfo.onclick = () => {
+      tabContentUserInfo.classList.remove("hidden");
+      tabContentMap.classList.add("hidden");
+    };
+    tabMap.onclick = () => {
+      tabContentMap.classList.remove("hidden");
+      tabContentUserInfo.classList.add("hidden");
+      initMap();
+    };
+
+    logoutBtn.onclick = () => {
+      sessionStorage.clear();
+      location.href = "../";
+    };
+
+    // Map functionality
+    let currentMapPosition = null;
+
+    function initMap(lat = null, lng = null, searchQuery = null) {
+      const mapContainer = document.getElementById("map");
+      mapContainer.innerHTML = '<p class="text-center text-gray-500">Loading map...</p>';
+      
+      if (lat && lng) {
+        // Use provided coordinates
+        currentMapPosition = { lat, lng };
+        showMap(lat, lng, searchQuery);
+      } else if (navigator.geolocation) {
+        // Get current position
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            currentMapPosition = { lat, lng };
+            showMap(lat, lng, "Your current location");
+          },
+          (error) => {
+            console.error("Error getting location:", error);
+            // Default to a central location if geolocation fails
+            currentMapPosition = { lat: 0, lng: 0 };
+            showMap(0, 0, "World Map");
+          }
+        );
+      } else {
+        // Geolocation not supported
+        currentMapPosition = { lat: 0, lng: 0 };
+        showMap(0, 0, "World Map");
+      }
+    }
+
+    function showMap(lat, lng, query = null) {
+      const mapContainer = document.getElementById("map");
+      const mapTitle = query ? `Location: ${query}` : `Coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      
+      mapContainer.innerHTML = `
+        <div class="mb-2 text-sm text-gray-600">${mapTitle}</div>
+        <iframe 
+          width='100%' 
+          height='650' 
+          style='border:0' 
+          loading='lazy' 
+          src='https://www.google.com/maps?q=${lat},${lng}&hl=es;z=14&output=embed'>
+        </iframe>
+      `;
+    }
+
+    // Use current location button
+    document.getElementById("useCurrentLocationBtn").onclick = () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            currentMapPosition = { lat, lng };
+            showMap(lat, lng, "Your current location");
+          },
+          (error) => {
+            alert("Unable to retrieve your location. Please check your browser permissions.");
+          }
+        );
+      } else {
+        alert("Geolocation is not supported by your browser.");
+      }
+    };
+
+    // Search functionality
+    const searchInput = document.getElementById("searchInput");
+    const searchButton = document.getElementById("searchButton");
+    const searchDropdown = document.getElementById("searchDropdown");
+
+    let searchDebounceTimer;
+    const DEBOUNCE_DELAY = 300; // ms
+
+    searchInput.addEventListener("input", (e) => {
+      clearTimeout(searchDebounceTimer);
+      const query = e.target.value.trim();
+      
+      if (query.length < 2) {
+        searchDropdown.classList.add("hidden");
+        return;
+      }
+      
+      searchDebounceTimer = setTimeout(() => {
+        searchLocations(query);
+      }, DEBOUNCE_DELAY);
+    });
+
+    searchInput.addEventListener("focus", () => {
+      if (searchInput.value.trim().length >= 2) {
+        searchLocations(searchInput.value.trim());
+      }
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        performSearch(searchInput.value.trim());
+      }
+    });
+
+    searchButton.addEventListener("click", () => {
+      performSearch(searchInput.value.trim());
+    });
+
+    function searchLocations(query) {
+      if (!query) return;
+      
+      // In a real app, you would call a geocoding API here
+      // For this example, we'll simulate some results
+      const mockResults = [
+        { name: `${query} (City Center)`, lat: 40.7128, lng: -74.0060 },
+        { name: `${query} (Downtown)`, lat: 40.7128, lng: -74.0060 },
+        { name: `${query} (Main Square)`, lat: 40.7128, lng: -74.0060 },
+        { name: `${query} (Shopping District)`, lat: 40.7128, lng: -74.0060 },
+        { name: `${query} (Business Area)`, lat: 40.7128, lng: -74.0060 }
+      ];
+      
+      displaySearchResults(mockResults);
+    }
+
+    function displaySearchResults(results) {
+      if (!results || results.length === 0) {
+        searchDropdown.innerHTML = '<div class="p-3 text-gray-500">No results found</div>';
+        searchDropdown.classList.remove("hidden");
+        return;
+      }
+      
+      searchDropdown.innerHTML = results.map(result => `
+        <div class="p-3 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0" 
+             data-lat="${result.lat}" 
+             data-lng="${result.lng}"
+             data-name="${result.name}">
+          <div class="font-medium">${result.name}</div>
+          <div class="text-xs text-gray-500">Lat: ${result.lat.toFixed(4)}, Lng: ${result.lng.toFixed(4)}</div>
+        </div>
+      `).join("");
+      
+      searchDropdown.classList.remove("hidden");
+      
+      // Add click handlers to each result
+      searchDropdown.querySelectorAll("div[data-lat]").forEach(item => {
+        item.addEventListener("click", () => {
+          const lat = parseFloat(item.getAttribute("data-lat"));
+          const lng = parseFloat(item.getAttribute("data-lng"));
+          const name = item.getAttribute("data-name");
+          
+          // Switch to map tab if not already there
+          if (tabContentMap.classList.contains("hidden")) {
+            tabContentUserInfo.classList.add("hidden");
+            tabContentMap.classList.remove("hidden");
+          }
+          
+          // Update map
+          currentMapPosition = { lat, lng };
+          showMap(lat, lng, name);
+          
+          // Clear search
+          searchInput.value = name;
+          searchDropdown.classList.add("hidden");
+        });
+      });
+    }
+
+    function performSearch(query) {
+      if (!query) return;
+      
+      // Close dropdown
+      searchDropdown.classList.add("hidden");
+      
+      // In a real app, you would call a geocoding API here
+      // For this example, we'll use mock coordinates
+      const mockCoordinates = { lat: 40.7128, lng: -74.0060 };
+      
+      // Switch to map tab if not already there
+      if (tabContentMap.classList.contains("hidden")) {
+        tabContentUserInfo.classList.add("hidden");
+        tabContentMap.classList.remove("hidden");
+      }
+      
+      // Update map
+      currentMapPosition = mockCoordinates;
+      showMap(mockCoordinates.lat, mockCoordinates.lng, query);
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener("click", (e) => {
+      if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+        searchDropdown.classList.add("hidden");
+      }
+    });
+
+    // Profile modal functionality
+    const profileModal = document.getElementById("profileModal");
+    const editProfileBtn = document.getElementById("editProfileBtn");
+    const closeModal = document.getElementById("closeModal");
+    const profileName = document.getElementById("profileName");
+    const profileImageInput = document.getElementById("profileImage");
+    const previewImage = document.getElementById("previewImage");
+
+    let base64Image = "";
+
+    editProfileBtn.onclick = () => {
+      profileModal.classList.remove("hidden");
+      get(ref(db, "users/" + uid)).then(snapshot => {
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          profileName.value = data.name || "";
+          if (data.image) {
+            base64Image = data.image;
+            previewImage.src = base64Image;
+            previewImage.classList.remove("hidden");
+          }
+        }
+      });
+    };
+
+    closeModal.onclick = () => profileModal.classList.add("hidden");
+
+    profileImageInput.onchange = (e) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      if (file) {
+        reader.readAsDataURL(file);
+        reader.onload = () => {
+          base64Image = reader.result;
+          previewImage.src = base64Image;
+          previewImage.classList.remove("hidden");
+        };
+      }
+    };
+
+    document.getElementById("updateProfileForm").onsubmit = (e) => {
+      e.preventDefault();
+      const newName = profileName.value;
+      update(ref(db, "users/" + uid), { name: newName, image: base64Image || null }).then(() => {
+        alert("Profile updated!");
+        sessionStorage.setItem("name", newName);
+        document.getElementById("userNameSidebar").textContent = newName;
+        document.getElementById("userNameHeader").textContent = newName;
+        
+        // Update profile images if changed
+        if (base64Image) {
+          const profileImg = document.getElementById("userProfileImage");
+          const headerImg = document.getElementById("userProfileImageHeader");
+          profileImg.src = base64Image;
+          headerImg.src = base64Image;
+          profileImg.classList.remove("hidden");
+          headerImg.classList.remove("hidden");
+          document.getElementById("defaultUserIcon").classList.add("hidden");
+        }
+        
+        profileModal.classList.add("hidden");
+      });
+    };
+  </script>
+</body>
+</html>

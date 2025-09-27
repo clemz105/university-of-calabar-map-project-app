@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Face Recognition Login</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+  <style>
+    body { display: flex; flex-direction: column; align-items: center; font-family: sans-serif; }
+    video { border: 1px solid black; margin-top: 20px; }
+    #status { margin-top: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Face Recognition Login</h1>
+  <video id="video" width="320" height="240" autoplay muted></video>
+  <div id="status">Loading models...</div>
+<script type="module">
+  import * as faceapi from 'https://cdn.jsdelivr.net/npm/face-api.js/dist/face-api.esm.js';
+
+  // now you can use faceapi inside here
+
+
+    const video = document.getElementById('video');
+    const status = document.getElementById('status');
+
+     async function start() {
+    await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+    // ... rest of your code
+     <datalist></datalist>
+      await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+      await faceapi.nets.faceRecognitionNet.loadFromUri('/models');
+      await faceapi.nets.ssdMobilenetv1.loadFromUri('/models'); // better face detector
+      
+      status.textContent = 'Models loaded. Starting video...';
+
+      // Start webcam video stream
+      navigator.mediaDevices.getUserMedia({ video: {} })
+        .then(stream => {
+          video.srcObject = stream;
+          video.play();
+        })
+        .catch(err => {
+          status.textContent = `Error accessing webcam: ${err}`;
+        });
+    }
+
+    // Sample labeled face descriptors, normally you fetch from DB or localStorage
+    // For demo, it's empty; you must replace this with your actual user face descriptors
+    const labeledDescriptors = [
+      // new faceapi.LabeledFaceDescriptors(
+      //   'User Name',
+      //   [ Float32Array of face descriptor ]
+      // )
+    ];
+
+    // Helper: Load labeled descriptors from localStorage or API here
+    // For example purpose, this demo has no users registered.
+
+    async function recognizeFaces() {
+      const maxDescriptorDistance = 0.6;
+      const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, maxDescriptorDistance);
+
+      video.addEventListener('play', () => {
+        const canvas = faceapi.createCanvasFromMedia(video);
+        document.body.append(canvas);
+        const displaySize = { width: video.width, height: video.height };
+        faceapi.matchDimensions(canvas, displaySize);
+
+        const interval = setInterval(async () => {
+          const detections = await faceapi.detectAllFaces(video, new faceapi.SsdMobilenetv1Options())
+            .withFaceLandmarks()
+            .withFaceDescriptors();
+
+          const resizedDetections = faceapi.resizeResults(detections, displaySize);
+          canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+          faceapi.draw.drawDetections(canvas, resizedDetections);
+
+          if (detections.length > 0) {
+            const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
+
+            for (const result of results) {
+              if (result.label !== 'unknown') {
+                status.textContent = `Recognized: ${result.label}. Redirecting...`;
+
+                // Save recognized user info to sessionStorage (you can customize)
+                sessionStorage.setItem('uid', result.label); // here label used as uid for demo
+                sessionStorage.setItem('name', result.label);
+                sessionStorage.setItem('email', result.label + '@example.com');
+
+                clearInterval(interval);
+                video.srcObject.getTracks().forEach(track => track.stop());
+                
+                setTimeout(() => {
+                  window.location.href = 'dashboard.html'; // redirect to your dashboard/home page
+                }, 1500);
+                return;
+              }
+            }
+          } else {
+            status.textContent = 'No face detected. Please look at the camera.';
+          }
+        }, 1000);
+      });
+    }
+
+    start().then(recognizeFaces);
+  </script>
+</body>
+</html>
